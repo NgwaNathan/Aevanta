@@ -1,0 +1,308 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * AEVANTA design tokens
+ * ------------------------------------------------------------------
+ * Brand palette and system values live here and only here.
+ * Components reference semantic utilities (bg-obsidian, text-signal,
+ * border-line …) — never raw hex values.
+ */
+
+@theme {
+  /* Brand */
+  --color-obsidian: #0b0b0c;
+  --color-ink: #111114;
+  --color-graphite: #1a1a1d;
+  --color-slate: #242428;
+  --color-signal: #ff6a00;
+  --color-signal-hover: #e85f00;
+  --color-signal-active: #cc5200;
+  --color-steel: #707078;
+  /* Steel lifted for AA body-text contrast on obsidian (≈7:1) */
+  --color-steel-light: #a3a3ab;
+  --color-warm: #f5f3ef;
+  --color-mist: #d5d5d8;
+
+  /* Lines */
+  --color-line: #27272a;
+  --color-line-strong: #343438;
+  --color-line-bright: #48484f;
+
+  /* Semantic */
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-info: #3b82f6;
+
+  /* Typography */
+  --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --text-display-2xl: clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem);
+  --text-display-2xl--line-height: 0.95;
+  --text-display-2xl--letter-spacing: -0.03em;
+  --text-display-xl: clamp(2.25rem, 1.5rem + 3vw, 4rem);
+  --text-display-xl--line-height: 1;
+  --text-display-xl--letter-spacing: -0.025em;
+  --text-display-lg: clamp(1.875rem, 1.4rem + 1.9vw, 3rem);
+  --text-display-lg--line-height: 1.05;
+  --text-display-lg--letter-spacing: -0.02em;
+  --text-display-md: clamp(1.5rem, 1.25rem + 1vw, 2.125rem);
+  --text-display-md--line-height: 1.15;
+  --text-display-md--letter-spacing: -0.015em;
+
+  /* Layout */
+  --container-site: 80rem; /* 1280px */
+  --breakpoint-3xl: 112rem;
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 300ms;
+  --ease-brand: cubic-bezier(0.2, 0.7, 0.1, 1);
+
+  /* Elevation — used sparingly */
+  --shadow-panel: 0 24px 60px -20px rgb(0 0 0 / 0.65);
+
+  /* Monogram geometry: the rising stroke sits at ~63.6° → skew of -26.4° */
+  --brand-skew: -26.4deg;
+}
+
+/* shadcn semantic variables mapped onto brand tokens (dark-first, single theme) */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-heading: var(--font-display);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+}
+
+:root {
+  color-scheme: dark;
+  --radius: 0.25rem;
+  --background: var(--color-obsidian);
+  --foreground: var(--color-warm);
+  --card: var(--color-graphite);
+  --card-foreground: var(--color-warm);
+  --popover: var(--color-ink);
+  --popover-foreground: var(--color-warm);
+  --primary: var(--color-signal);
+  --primary-foreground: var(--color-obsidian);
+  --secondary: var(--color-slate);
+  --secondary-foreground: var(--color-warm);
+  --muted: var(--color-graphite);
+  --muted-foreground: var(--color-steel-light);
+  --accent: var(--color-slate);
+  --accent-foreground: var(--color-warm);
+  --destructive: var(--color-error);
+  --border: var(--color-line);
+  --input: var(--color-line-strong);
+  --ring: var(--color-signal);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/60;
+  }
+  html {
+    @apply bg-obsidian font-sans;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-balance;
+  }
+  p {
+    @apply text-pretty;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-signal;
+  }
+  ::selection {
+    @apply bg-signal text-obsidian;
+  }
+  /* Anchor targets clear the sticky header */
+  [id] {
+    scroll-margin-top: 7rem;
+  }
+}
+
+@utility container-site {
+  width: 100%;
+  max-width: var(--container-site);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @variant md {
+    padding-inline: 2rem;
+  }
+}
+
+@utility eyebrow {
+  @apply font-sans text-xs font-semibold tracking-[0.22em] uppercase;
+}
+
+@utility mono-ref {
+  @apply font-mono tracking-wide;
+}
+
+/* Angular brand edge — cuts the bottom of a block at the monogram angle */
+@utility clip-brand-bottom {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3.5rem), calc(100% - 7rem) 100%, 0 100%);
+}
+
+/* Mirror of clip-brand-bottom — cuts the bottom-left corner */
+@utility clip-brand-bottom-left {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 7rem 100%, 0 calc(100% - 3.5rem));
+}
+
+@utility clip-brand-tl {
+  clip-path: polygon(2.5rem 0, 100% 0, 100% 100%, 0 100%, 0 5rem);
+}
+
+/* Subtle structural grid used behind dark sections */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes route-dash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+/* --- Tracking map (Leaflet) ------------------------------------------------ */
+.aev-map {
+  background: #e9e7e2;
+  font-family: var(--font-sans);
+}
+.aev-map.leaflet-container .leaflet-control-zoom {
+  border: 1px solid var(--color-obsidian);
+  border-radius: 0;
+}
+.aev-map.leaflet-container .leaflet-control-zoom a {
+  background: var(--color-obsidian);
+  color: var(--color-warm);
+  border-color: var(--color-graphite);
+  border-radius: 0;
+}
+.aev-map.leaflet-container .leaflet-control-zoom a:hover {
+  background: var(--color-signal);
+  color: var(--color-obsidian);
+}
+.aev-map.leaflet-container .leaflet-control-attribution {
+  background: rgb(255 255 255 / 0.8);
+  color: #3a3a40;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.aev-map.leaflet-container .leaflet-control-attribution a {
+  color: #1a1a1d;
+}
+
+/* Markers — angular diamonds echo the tracking-history timeline. */
+.aev-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(45deg) scale(0.72);
+}
+.aev-mark--from {
+  background: var(--color-warm);
+  border: 3px solid var(--color-obsidian);
+}
+.aev-mark--to {
+  background: var(--color-obsidian);
+  border: 3px solid var(--color-signal);
+}
+.aev-mark--stop {
+  width: 12px;
+  height: 12px;
+  background: var(--color-signal);
+  border: 2px solid var(--color-obsidian);
+}
+ul .aev-mark {
+  flex: none;
+}
+.aev-parcel {
+  display: block;
+  filter: drop-shadow(0 6px 5px rgb(11 11 12 / 0.35));
+  animation: aev-float 2.4s ease-in-out infinite;
+}
+.aev-parcel svg {
+  display: block;
+}
+@keyframes aev-float {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* Place-name labels */
+.leaflet-tooltip.aev-label {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-obsidian);
+  color: var(--color-warm);
+  font: 600 12px/1.2 var(--font-sans);
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(11 11 12 / 0.25);
+}
+.leaflet-tooltip.aev-label::before {
+  display: none;
+}
+.aev-label__kicker {
+  color: var(--color-signal);
+  font: 600 10px/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}

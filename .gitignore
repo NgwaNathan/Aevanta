@@ -1,0 +1,9 @@
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets — never commit (examples are fine)
+.env
+.env.*
+!.env.example
