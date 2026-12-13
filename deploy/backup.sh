@@ -16,7 +16,7 @@ RCLONE_REMOTE="$(setting RCLONE_REMOTE)"
 mkdir -p backups
 FILE="backups/aevanta-$(date -u +%Y%m%d-%H%M%S)-${LABEL}.sql.gz"
 
-docker compose -f docker-compose.prod.yml --env-file .env --env-file release.env exec -T db \
+./compose.sh exec -T db \
   sh -c 'pg_dump -U "$POSTGRES_USER" --clean --if-exists "$POSTGRES_DB"' | gzip -9 > "$FILE.tmp"
 mv "$FILE.tmp" "$FILE"
 echo "Saved $FILE ($(du -h "$FILE" | cut -f1))"

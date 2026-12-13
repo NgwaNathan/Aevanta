@@ -12,7 +12,7 @@ WEB_IMAGE="${3:?web image}"
 
 [ -f .env ] || { echo "Missing /opt/aevanta/.env — see DEPLOYMENT.md" >&2; exit 1; }
 
-compose() { docker compose -f docker-compose.prod.yml --env-file .env --env-file release.env "$@"; }
+compose() { ./compose.sh "$@"; }
 
 write_release() {
   printf 'API_IMAGE=%s\nWEB_IMAGE=%s\nIMAGE_TAG=%s\n' "$1" "$2" "$3" > release.env

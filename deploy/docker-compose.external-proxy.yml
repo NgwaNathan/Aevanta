@@ -1,0 +1,30 @@
+# Used instead of our own Caddy when this server already runs a reverse proxy.
+# compose.sh adds this file automatically when .env sets PROXY_NETWORK.
+#
+#   - our caddy service is switched off (it would fight over ports 80/443)
+#   - api and web join the existing proxy's Docker network under unique names,
+#     so the shared Caddyfile reaches them as aevanta-api:8000 / aevanta-web:3000
+#   - db and redis stay on AEVANTA's private network only
+#
+# Site block for the shared Caddyfile: deploy/Caddyfile.shared-proxy
+
+services:
+  caddy:
+    profiles: ["own-proxy"]
+
+  api:
+    networks:
+      default: {}
+      proxy:
+        aliases: [aevanta-api]
+
+  web:
+    networks:
+      default: {}
+      proxy:
+        aliases: [aevanta-web]
+
+networks:
+  proxy:
+    name: ${PROXY_NETWORK}
+    external: true

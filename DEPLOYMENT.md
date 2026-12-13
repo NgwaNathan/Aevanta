@@ -96,6 +96,13 @@ cd /opt/aevanta/repo && git pull && ./deploy/server-build.sh
 
 The script builds both images (the website build needs about 2 GB of RAM, so add swap on small servers), copies the deploy files into `/opt/aevanta` and runs `deploy.sh`, so backups, health checks and rollback work the same as CI deploys. Both methods can be used on the same server.
 
+### 4c. Sharing the server with other sites
+
+If another Caddy (or reverse proxy) already owns ports 80/443, don't start a second one:
+
+1. Set `PROXY_NETWORK=<that proxy's Docker network>` in `/opt/aevanta/.env`. All scripts then add `docker-compose.external-proxy.yml`, which turns off our Caddy and joins `api`/`web` to that network as `aevanta-api` / `aevanta-web`.
+2. Append `deploy/Caddyfile.shared-proxy` to the shared Caddyfile (with your domain filled in) **after** the first deploy, then reload that Caddy.
+
 ### 5. Give GitHub a key to the server
 
 On **your computer**:

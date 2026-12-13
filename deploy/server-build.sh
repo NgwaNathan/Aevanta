@@ -35,7 +35,7 @@ docker build -t "aevanta-web:$TAG" \
   frontend
 
 echo "==> Copying deploy files to $APP_DIR"
-cp deploy/docker-compose.prod.yml deploy/Caddyfile deploy/deploy.sh deploy/backup.sh deploy/compose.sh "$APP_DIR/"
+cp deploy/docker-compose.prod.yml deploy/Caddyfile deploy/deploy.sh deploy/backup.sh deploy/compose.sh deploy/docker-compose.external-proxy.yml "$APP_DIR/"
 chmod +x "$APP_DIR"/*.sh
 
 SKIP_PULL=1 "$APP_DIR/deploy.sh" "$TAG" aevanta-api aevanta-web

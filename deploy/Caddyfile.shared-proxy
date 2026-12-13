@@ -1,0 +1,26 @@
+# ── AEVANTA Logistics ─────────────────────────────────────────────────────────
+# Append to the server's shared Caddyfile when .env sets PROXY_NETWORK.
+# Replace yourdomain.com (3 places) with DOMAIN from /opt/aevanta/.env.
+yourdomain.com {
+	encode zstd gzip
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	@django path /api/* /admin /admin/* /static/* /healthz/
+	handle @django {
+		reverse_proxy aevanta-api:8000
+	}
+
+	handle {
+		reverse_proxy aevanta-web:3000
+	}
+}
+
+www.yourdomain.com {
+	redir https://yourdomain.com{uri} permanent
+}

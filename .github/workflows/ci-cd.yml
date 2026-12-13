@@ -176,7 +176,7 @@ jobs:
           EOF
       - name: Upload deploy files
         run: |
-          scp deploy/docker-compose.prod.yml deploy/Caddyfile deploy/deploy.sh deploy/backup.sh deploy/compose.sh \
+          scp deploy/docker-compose.prod.yml deploy/docker-compose.external-proxy.yml deploy/Caddyfile deploy/deploy.sh deploy/backup.sh deploy/compose.sh \
             "vps:${APP_DIR}/"
           # shellcheck disable=SC2029 # APP_DIR is meant to expand here
           ssh vps "chmod +x ${APP_DIR}/*.sh"
