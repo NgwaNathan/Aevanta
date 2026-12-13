@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<title>{{ subject }}</title>
+<style>
+  body { margin: 0; padding: 0; background: #0B0B0C; }
+  a { color: #FF6A00; }
+  .mono { font-family: 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace; }
+  @media (max-width: 620px) {
+    .container { width: 100% !important; }
+    .px { padding-left: 20px !important; padding-right: 20px !important; }
+    .label { width: 100% !important; }
+    .headline { font-size: 26px !important; line-height: 32px !important; }
+    .code { font-size: 20px !important; letter-spacing: 2px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#0B0B0C;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#0B0B0C;">{{ preheader }}</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0B0B0C;">
+<tr><td align="center" style="padding:32px 12px;">
+
+<table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#111114;border:1px solid #27272A;">
+
+  <!-- Brand bar -->
+  <tr><td style="background:#040409;padding:24px 40px;border-bottom:3px solid #FF6A00;" class="px">
+    <img src="{{ logo_src }}" width="170" height="32" alt="AEVANTA Logistics" style="display:block;border:0;width:170px;height:auto;">
+  </td></tr>
+
+  <!-- Greeting -->
+  <tr><td class="px" style="padding:40px 40px 8px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+    <p style="margin:0 0 14px;font-size:12px;line-height:16px;letter-spacing:3px;text-transform:uppercase;font-weight:700;color:#FF6A00;">&#8212;&nbsp; {{ eyebrow }}</p>
+    <h1 class="headline" style="margin:0 0 14px;font-size:30px;line-height:36px;font-weight:800;color:#F5F3EF;text-transform:uppercase;">{{ headline }}</h1>
+    <p style="margin:0;font-size:15px;line-height:24px;color:#A3A3AB;">Hello {{ greeting_name }},<br>{{ intro }}</p>
+  </td></tr>
+
+  <!-- Shipping label (mirrors the printed 4×6 label) -->
+  <tr><td align="center" class="px" style="padding:32px 40px;">
+    <table role="presentation" class="label" width="440" cellpadding="0" cellspacing="0" border="0" style="width:440px;background:#FFFFFF;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#0B0B0C;">
+      <tr><td colspan="2" style="background:#0B0B0C;padding:12px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td valign="middle"><img src="{{ logo_src }}" width="118" alt="AEVANTA Logistics" style="display:block;border:0;width:118px;height:auto;"></td>
+          <td valign="middle" align="right"><span style="display:inline-block;background:#FF6A00;color:#0B0B0C;font-size:10px;line-height:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;padding:5px 8px;">{{ service_short }}</span></td>
+        </tr></table>
+      </td></tr>
+
+      <tr>
+        <td width="50%" valign="top" style="padding:12px 14px;border-right:1px solid #D5D5D8;border-bottom:2px solid #0B0B0C;font-size:11px;line-height:16px;">
+          <p style="margin:0 0 4px;font-size:9px;font-weight:700;letter-spacing:2px;color:#707078;text-transform:uppercase;">From</p>
+          <strong>{{ sender_name }}</strong><br>
+          {% for line in sender_lines %}{{ line }}<br>{% endfor %}
+          {{ origin }}{% if sender_phone %}<br>{{ sender_phone }}{% endif %}
+        </td>
+        <td width="50%" valign="top" style="padding:12px 14px;border-bottom:2px solid #0B0B0C;font-size:11px;line-height:16px;">
+          <p style="margin:0 0 4px;font-size:9px;font-weight:700;letter-spacing:2px;color:#707078;text-transform:uppercase;">Ship date</p>
+          <strong>{{ ship_date }}</strong>
+          <p style="margin:10px 0 4px;font-size:9px;font-weight:700;letter-spacing:2px;color:#707078;text-transform:uppercase;">Package</p>
+          {{ package }}{% if parcel_size %}<br>{{ parcel_size }}{% endif %}
+        </td>
+      </tr>
+
+      <tr><td colspan="2" style="padding:16px 16px 20px;border-bottom:2px solid #0B0B0C;">
+        <p style="margin:0 0 6px;font-size:9px;font-weight:700;letter-spacing:2px;color:#707078;text-transform:uppercase;">Ship to</p>
+        <p style="margin:0 0 6px;font-size:20px;line-height:24px;font-weight:800;text-transform:uppercase;">{{ recipient_name }}</p>
+        <p style="margin:0;font-size:14px;line-height:20px;">
+          {% for line in recipient_lines %}{{ line }}<br>{% endfor %}
+          <strong style="text-transform:uppercase;">{{ destination }}</strong>{% if recipient_phone %}<br>{{ recipient_phone }}{% endif %}
+        </p>
+        {% if contents %}<p style="margin:12px 0 0;font-size:11px;color:#707078;">Contents: {{ contents }}</p>{% endif %}
+      </td></tr>
+
+      <tr><td colspan="2" align="center" style="padding:16px 16px 12px;">
+        <p style="margin:0 0 10px;font-size:9px;font-weight:700;letter-spacing:2px;color:#707078;text-transform:uppercase;">Tracking number</p>
+        <img src="{{ barcode_src }}" width="300" alt="Barcode for {{ reference }}" style="display:block;border:0;width:300px;max-width:100%;height:auto;margin:0 auto;">
+        <p class="mono" style="margin:10px 0 4px;font-family:'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;font-size:17px;line-height:22px;font-weight:700;letter-spacing:4px;">{{ reference }}</p>
+        <p style="margin:0;font-size:10px;color:#707078;">Track at {{ site_host }}/tracking</p>
+      </td></tr>
+      <tr><td colspan="2" style="height:6px;line-height:6px;font-size:0;background:#FF6A00;">&nbsp;</td></tr>
+    </table>
+  </td></tr>
+
+  <!-- Copyable tracking number -->
+  <tr><td class="px" style="padding:0 40px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#1A1A1D;border:1px solid #343438;">
+      <tr><td align="center" style="padding:22px 16px 20px;">
+        <p style="margin:0 0 10px;font-size:11px;line-height:14px;letter-spacing:3px;text-transform:uppercase;font-weight:700;color:#A3A3AB;">Your tracking number</p>
+        <p class="code mono" style="margin:0;font-family:'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace;font-size:26px;line-height:32px;font-weight:700;letter-spacing:4px;color:#F5F3EF;-webkit-user-select:all;user-select:all;">{{ reference }}</p>
+        <p style="margin:10px 0 0;font-size:12px;line-height:16px;color:#707078;">Select or press and hold to copy</p>
+      </td></tr>
+    </table>
+  </td></tr>
+
+  <!-- Call to action -->
+  <tr><td align="center" class="px" style="padding:28px 40px 8px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td align="center" bgcolor="#FF6A00" style="background:#FF6A00;">
+        <a href="{{ tracking_url }}" target="_blank" style="display:inline-block;padding:16px 34px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:14px;line-height:18px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#0B0B0C;text-decoration:none;">Track your shipment &rarr;</a>
+      </td>
+    </tr></table>
+  </td></tr>
+  <tr><td align="center" class="px" style="padding:12px 40px 36px;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+    <p style="margin:0;font-size:12px;line-height:18px;color:#707078;">Or open this link:<br><a href="{{ tracking_url }}" target="_blank" style="color:#FF6A00;word-break:break-all;">{{ tracking_url }}</a></p>
+  </td></tr>
+
+  <!-- What happens next -->
+  <tr><td class="px" style="padding:28px 40px 36px;border-top:1px solid #27272A;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+    <p style="margin:0 0 8px;font-size:15px;line-height:20px;font-weight:700;color:#F5F3EF;">What happens next</p>
+    <p style="margin:0;font-size:14px;line-height:22px;color:#A3A3AB;">The tracking page updates every time your shipment moves, with its live position on the map. Current status: <strong style="color:#F5F3EF;">{{ status_label }}</strong>.</p>
+    <p style="margin:14px 0 0;font-size:14px;line-height:22px;color:#A3A3AB;">Questions about this delivery? Reply to this email or contact <a href="mailto:{{ support_email }}" style="color:#FF6A00;">{{ support_email }}</a> and quote your tracking number.</p>
+  </td></tr>
+
+  <!-- Footer -->
+  <tr><td class="px" style="background:#0E0E10;padding:24px 40px;border-top:1px solid #27272A;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+    <p style="margin:0 0 6px;font-size:11px;line-height:16px;letter-spacing:2px;text-transform:uppercase;font-weight:700;color:#F5F3EF;">Moving the world. <span style="color:#FF6A00;">Delivering beyond.</span></p>
+    <p style="margin:0;font-size:11px;line-height:17px;color:#707078;">
+      {% if audience == "recipient" %}You're receiving this because {{ sender_name }} shipped a parcel to you with AEVANTA Logistics.{% else %}You're receiving this because you booked a shipment with AEVANTA Logistics.{% endif %}
+      This is a service message about your delivery.<br>
+      <a href="{{ site_url }}" style="color:#A3A3AB;">{{ site_host }}</a> &nbsp;·&nbsp; <a href="{{ site_url }}/legal/privacy" style="color:#A3A3AB;">Privacy Policy</a>
+    </p>
+  </td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>

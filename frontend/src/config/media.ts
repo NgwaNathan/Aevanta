@@ -11,7 +11,8 @@ export const media = {
   homeExpress: { src: "/assets/aevanta/images/trucks/home-express.jpg", alt: "AEVANTA courier handing a parcel to a customer at her front door, branded van behind", hint: "Express service — courier / van, ≥ 1200px" },
   homeInternational: { src: "/assets/aevanta/images/aircraft/home-international.jpg", alt: "AEVANTA ground crew guiding an AEVANTA air-cargo container into a freighter", hint: "International — air cargo, ≥ 1200px" },
   homeBusiness: { src: "/assets/aevanta/images/warehouse/home-business.jpg", alt: "AEVANTA operations manager reviewing a dashboard with a business client in the warehouse", hint: "Business service — warehouse, ≥ 1200px" },
-  homeBusinessBand: { src: "/assets/aevanta/images/team/home-business-band.jpg", alt: "AEVANTA team at a distribution facility", hint: "Business band — team / warehouse, ≥ 2400px wide" },
+  homeBusinessBand: { src: "/assets/aevanta/images/team/home-business-band.jpg", alt: "Three AEVANTA staff walking along the loading docks with a tablet, scanner and a trolley of AEVANTA parcels", hint: "Business band — AEVANTA dock team, 16:9 wide; keep the left side calm for text" },
+  homeWhy: { src: "/assets/aevanta/images/freight/home-why.jpg", alt: "AEVANTA container ship loaded with branded containers crossing open ocean at golden hour", hint: "Why AEVANTA — AEVANTA container ship at sea, 4:3 landscape" },
 
   express: { src: "/assets/aevanta/images/services/express.jpg", alt: "Courier moving parcels from a delivery van", hint: "Express page hero" },
   international: { src: "/assets/aevanta/images/services/international.jpg", alt: "Aircraft taking off at dusk", hint: "International page hero" },

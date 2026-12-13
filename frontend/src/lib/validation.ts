@@ -20,7 +20,12 @@ export function normalizeTrackingReference(raw: string): string | null {
 }
 
 const optionalText = (max: number) =>
-  z.string().trim().max(max, `Keep this under ${max} characters`).optional().or(z.literal(""));
+  z
+    .string()
+    .trim()
+    .max(max, `Keep this under ${max} characters`)
+    .optional()
+    .or(z.literal(""));
 
 const phone = z
   .string()
@@ -50,12 +55,20 @@ export const rateContactSchema = z.object({
   service: z.enum(SERVICE_CODES).optional().or(z.literal("")),
   origin_city: optionalText(120),
   destination_city: optionalText(120),
-  quantity: z.coerce.number().int().min(1).max(10000).optional().or(z.literal("")),
+  quantity: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(10000)
+    .optional()
+    .or(z.literal("")),
   notes: optionalText(2000),
   website: z.string().max(0).optional(),
 });
 
-export const rateRequestSchema = rateShipmentSchema.extend(rateContactSchema.shape);
+export const rateRequestSchema = rateShipmentSchema.extend(
+  rateContactSchema.shape,
+);
 export type RateRequestValues = z.input<typeof rateRequestSchema>;
 
 export const contactSchema = z.object({
@@ -64,7 +77,11 @@ export const contactSchema = z.object({
   phone,
   company: optionalText(160),
   topic: z.enum(CONTACT_TOPICS, { error: "Choose a topic" }),
-  message: z.string().trim().min(10, "Tell us a little more (at least 10 characters)").max(4000),
+  message: z
+    .string()
+    .trim()
+    .min(10, "Tell us a little more (at least 10 characters)")
+    .max(4000),
   website: z.string().max(0).optional(),
 });
 export type ContactValues = z.input<typeof contactSchema>;

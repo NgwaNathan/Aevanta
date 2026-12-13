@@ -63,7 +63,8 @@ class TrackingTests(ApiTestCase):
         body = res.json()
         self.assertEqual(body["reference"], self.shipment.reference)
         self.assertEqual(body["status"], "in_transit")  # latest event wins
-        self.assertEqual(body["origin"], {"city": "Leeds", "country": "GB", "lat": None, "lng": None})
+        self.assertEqual(body["origin"], {"city": "Leeds", "country": "GB", "region": "", "lat": None, "lng": None})
+        self.assertEqual(body["package"], {"pieces": 1, "weight_kg": None, "packaging": ""})
         self.assertEqual([e["status"] for e in body["events"]], ["in_transit", "picked_up"])
         self.assertIsNone(body["events"][0]["location"])
         self.assertEqual(res["Cache-Control"], "no-store")
@@ -74,7 +75,7 @@ class TrackingTests(ApiTestCase):
             self.assertNotIn(secret, body)
         self.assertEqual(
             set(self.client.get(self.url(self.shipment.reference)).json()),
-            {"reference", "status", "service", "origin", "destination", "created_at", "updated_at", "events"},
+            {"reference", "status", "service", "origin", "destination", "package", "created_at", "updated_at", "events"},
         )
 
     def test_accepts_loosely_typed_reference(self):

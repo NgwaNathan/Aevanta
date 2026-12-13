@@ -1,0 +1,19 @@
+{% autoescape off %}Hello {{ name }},
+
+{{ staff_name }} from AEVANTA Logistics replied to your message ({{ reference }}):
+
+{{ body }}
+{% if previous %}
+---
+You wrote:
+{{ previous.body|truncatechars:400 }}
+---
+{% endif %}
+Continue the conversation:
+{{ resume_url }}
+
+Or simply reply to this email.
+
+AEVANTA Logistics — Moving the world. Delivering beyond.
+{{ site_url }}
+{% endautoescape %}

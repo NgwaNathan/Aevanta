@@ -18,6 +18,5 @@ Replace with original AEVANTA photography when available (same filenames).
 ## Homepage — AEVANTA artwork
 
 `hero/home-hero.jpg` and the four service scenes (`trucks/home-express.jpg`,
-`aircraft/home-international.jpg`, `freight/home-freight.jpg`, `warehouse/home-business.jpg`)
+`aircraft/home-international.jpg`, `freight/home-freight.jpg`, `warehouse/home-business.jpg`), the Why AEVANTA ship (`freight/home-why.jpg`) and the business band (`team/home-business-band.jpg`)
 are AEVANTA-generated brand artwork; PNG masters in `design_reference/AEVANTA/service-scenes/`.
-`team/` remains reserved for AEVANTA photography.

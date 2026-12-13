@@ -7,7 +7,7 @@ export function BusinessBand() {
   return (
     <section aria-labelledby="business-heading" className="relative isolate flex min-h-[34rem] items-end overflow-hidden md:min-h-[40rem] md:items-center">
       <div className="absolute inset-0 -z-10">
-        <ImageSlot slot="homeBusinessBand" sizes="100vw" />
+        <ImageSlot slot="homeBusinessBand" sizes="100vw" className="object-[65%_40%]" />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/70 to-obsidian/20 md:bg-gradient-to-r md:from-obsidian md:via-obsidian/75 md:to-transparent" />
       </div>
       <div className="container-site py-20">

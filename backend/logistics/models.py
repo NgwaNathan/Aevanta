@@ -1,10 +1,13 @@
 import uuid
+from email.utils import formataddr, parseaddr
 
+from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
 
 from .geocoding import geocode
-from .references import new_message_reference, new_request_reference, new_tracking_reference
+from .references import new_chat_reference, new_message_reference, new_request_reference, new_tracking_reference
 
 
 def _coord_field(label: str):
@@ -20,11 +23,15 @@ def _coord_field(label: str):
 class _Geo:
     """Describes one geocoded location on a model: its address parts and coordinate fields."""
 
-    def __init__(self, address: str | None, city: str, country: str, lat: str, lng: str):
+    def __init__(self, address: str | None, city: str, country: str, lat: str, lng: str, extra: tuple[str, ...] = ()):
         self.address, self.city, self.country, self.lat, self.lng = address, city, country, lat, lng
+        self.extra = extra  # e.g. state/region and postal code, appended to the street address
 
     def parts(self, obj):
-        return (getattr(obj, self.address) if self.address else "", getattr(obj, self.city), getattr(obj, self.country))
+        street = getattr(obj, self.address) if self.address else ""
+        extras = " ".join(getattr(obj, name) for name in self.extra if getattr(obj, name))
+        address = " ".join(part for part in (street, extras) if part) if street else ""
+        return (address, getattr(obj, self.city), getattr(obj, self.country))
 
 
 def _sync_coords(obj, previous, geo: _Geo):
@@ -68,6 +75,14 @@ class ShipmentStatus(models.TextChoices):
     EXCEPTION = "exception", "Delivery Exception"
 
 
+class ParcelSize(models.TextChoices):
+    ENVELOPE = "envelope", "Envelope"
+    SMALL = "small", "Small box"
+    MEDIUM = "medium", "Medium box"
+    LARGE = "large", "Large box"
+    PALLET = "pallet", "Pallet"
+
+
 def _unique_reference(model, field: str, factory):
     for _ in range(10):
         ref = factory()
@@ -91,16 +106,34 @@ class Shipment(models.Model):
     service = models.CharField(max_length=20, choices=Service.choices)
 
     origin_city = models.CharField(max_length=120)
+    origin_region = models.CharField("Origin state / region", max_length=80, blank=True, help_text="e.g. FL (private).")
+    origin_postal_code = models.CharField(max_length=20, blank=True, help_text="ZIP / postcode (private).")
     origin_country = models.CharField(max_length=2, help_text="ISO 3166-1 alpha-2, e.g. GB")
     destination_city = models.CharField(max_length=120)
+    destination_region = models.CharField("Destination state / region", max_length=80, blank=True, help_text="e.g. OR (private).")
+    destination_postal_code = models.CharField(max_length=20, blank=True, help_text="ZIP / postcode (private).")
     destination_country = models.CharField(max_length=2, help_text="ISO 3166-1 alpha-2, e.g. NG")
 
     # Private — never serialised publicly.
+    sender_name = models.CharField(max_length=160, blank=True)
+    sender_email = models.EmailField(max_length=254, blank=True, help_text="Receives tracking emails (private).")
+    sender_phone = models.CharField(max_length=40, blank=True)
     pickup_address = models.TextField(blank=True, help_text="Sender's street address (private).")
     recipient_name = models.CharField(max_length=160, blank=True)
+    recipient_email = models.EmailField(max_length=254, blank=True, help_text="Receives tracking emails (private).")
     recipient_address = models.TextField(blank=True, help_text="Street address (private).")
     recipient_phone = models.CharField(max_length=40, blank=True)
     internal_notes = models.TextField(blank=True)
+
+    # Package (private).
+    contents = models.CharField(max_length=255, blank=True, help_text="Short description of the goods.")
+    pieces = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+    weight_kg = models.DecimalField(max_digits=9, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0.01)])
+    parcel_size = models.CharField(max_length=10, choices=ParcelSize.choices, blank=True)
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False
+    )
 
     # Exact coordinates (internal). Published only in rounded form — see serializers.public_point.
     origin_lat = _coord_field("Origin latitude")
@@ -112,8 +145,15 @@ class Shipment(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     GEO = (
-        _Geo("pickup_address", "origin_city", "origin_country", "origin_lat", "origin_lng"),
-        _Geo("recipient_address", "destination_city", "destination_country", "destination_lat", "destination_lng"),
+        _Geo("pickup_address", "origin_city", "origin_country", "origin_lat", "origin_lng", ("origin_region", "origin_postal_code")),
+        _Geo(
+            "recipient_address",
+            "destination_city",
+            "destination_country",
+            "destination_lat",
+            "destination_lng",
+            ("destination_region", "destination_postal_code"),
+        ),
     )
 
     class Meta:
@@ -166,14 +206,6 @@ class TrackingEvent(models.Model):
         _sync_coords(self, _previous(self), self.GEO)
         super().save(*args, **kwargs)
         Shipment.objects.filter(pk=self.shipment_id).update(updated_at=self.created_at)
-
-
-class ParcelSize(models.TextChoices):
-    ENVELOPE = "envelope", "Envelope"
-    SMALL = "small", "Small box"
-    MEDIUM = "medium", "Medium box"
-    LARGE = "large", "Large box"
-    PALLET = "pallet", "Pallet"
 
 
 class RateRequest(models.Model):
@@ -268,3 +300,119 @@ class CoverageRegion(models.Model):
     def save(self, *args, **kwargs):
         self.country_code = self.country_code.upper()
         super().save(*args, **kwargs)
+
+
+class Conversation(models.Model):
+    """
+    A website chat. The visitor proves ownership with a random token kept in their
+    browser (only its SHA-256 is stored here). Staff reply from the dashboard and
+    can also send the reply by email.
+    """
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        CLOSED = "closed", "Closed"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    reference = models.CharField(max_length=20, unique=True, editable=False)
+    token_hash = models.CharField(max_length=64, editable=False)
+    name = models.CharField(max_length=120)
+    email = models.EmailField(max_length=254)
+    tracking_reference = models.CharField(max_length=24, blank=True)
+    page_url = models.CharField(max_length=300, blank=True, help_text="Page the chat was started from.")
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    staff_unread = models.PositiveIntegerField(default=0)
+    visitor_unread = models.PositiveIntegerField(default=0)
+    visitor_last_seen_at = models.DateTimeField(null=True, blank=True)
+    last_message_at = models.DateTimeField(default=timezone.now, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-last_message_at"]
+
+    def __str__(self):
+        return f"{self.reference} · {self.name}"
+
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            self.reference = _unique_reference(Conversation, "reference", new_chat_reference)
+        super().save(*args, **kwargs)
+
+
+class ChatMessage(models.Model):
+    class Author(models.TextChoices):
+        VISITOR = "visitor", "Visitor"
+        STAFF = "staff", "AEVANTA team"
+
+    conversation = models.ForeignKey(Conversation, related_name="messages", on_delete=models.CASCADE)
+    author = models.CharField(max_length=10, choices=Author.choices)
+    staff = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    body = models.TextField(max_length=4000)
+    emailed = models.BooleanField(default=False, help_text="Staff reply was also sent by email.")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def __str__(self):
+        return f"{self.conversation.reference} · {self.author}"
+
+
+class EmailSettings(models.Model):
+    """
+    Addresses used on outgoing email, edited from the dashboard (Settings).
+    A single row, created on first use from the DEFAULT_FROM_EMAIL / SUPPORT_EMAIL /
+    AEVANTA_NOTIFY_EMAIL / SHIPMENT_EMAILS_ENABLED env values. The email service
+    itself (EMAIL_HOST, API key) stays in the server environment.
+    """
+
+    from_name = models.CharField(max_length=100, default="AEVANTA Logistics", help_text="Sender name customers see.")
+    from_email = models.EmailField(
+        max_length=254, help_text="Address emails are sent from. Its domain must be verified with the email service."
+    )
+    support_email = models.EmailField(
+        max_length=254, help_text="Where customer replies go (Reply-To), and shown in emails as the contact address."
+    )
+    notify_email = models.EmailField(
+        max_length=254, blank=True, help_text="Where the team is alerted about new chats and enquiries. Blank: no alerts."
+    )
+    shipment_emails_enabled = models.BooleanField(
+        default=True, help_text="Email the label and tracking number to customers when a shipment is created."
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", editable=False
+    )
+
+    class Meta:
+        verbose_name = "email settings"
+        verbose_name_plural = "email settings"
+
+    def __str__(self):
+        return "Email settings"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1  # singleton
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls) -> "EmailSettings":
+        obj = cls.objects.filter(pk=1).first()
+        if obj is None:
+            name, address = parseaddr(settings.DEFAULT_FROM_EMAIL)
+            obj, _ = cls.objects.get_or_create(
+                pk=1,
+                defaults={
+                    "from_name": name or "AEVANTA Logistics",
+                    "from_email": address,
+                    "support_email": settings.SUPPORT_EMAIL,
+                    "notify_email": settings.NOTIFY_EMAIL,
+                    "shipment_emails_enabled": settings.SHIPMENT_EMAILS_ENABLED,
+                },
+            )
+        return obj
+
+    @property
+    def from_address(self) -> str:
+        """'AEVANTA Logistics <tracking@…>' — for the From header."""
+        return formataddr((self.from_name, self.from_email)) if self.from_name else self.from_email

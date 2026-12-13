@@ -35,6 +35,10 @@ def new_message_reference() -> str:
     return f"MSG-{_group(_random(8))}"
 
 
+def new_chat_reference() -> str:
+    return f"CHT-{_group(_random(8))}"
+
+
 def normalize_tracking_reference(raw: str) -> str | None:
     """Canonical form of a user-typed tracking number, or None if malformed."""
     compact = re.sub(r"[\s-]", "", raw.upper()).replace("O", "0").replace("I", "1").replace("L", "1")

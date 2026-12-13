@@ -33,7 +33,8 @@ export function TrackingLookup() {
     setState({ phase: "loading", reference: ref });
     const result = await api.trackShipment(ref);
     // Ignore responses that arrive after a newer lookup has started.
-    if (requestId === latestRequest.current) setState({ phase: "done", reference: ref, result });
+    if (requestId === latestRequest.current)
+      setState({ phase: "done", reference: ref, result });
   }, []);
 
   useEffect(() => {
@@ -43,7 +44,12 @@ export function TrackingLookup() {
   }, [reference, run]);
 
   // Live updates: quietly re-check while the page is visible, until delivered.
-  const liveRef = state.phase === "done" && state.result.ok && state.result.data.status !== "delivered" ? state.reference : null;
+  const liveRef =
+    state.phase === "done" &&
+    state.result.ok &&
+    state.result.data.status !== "delivered"
+      ? state.reference
+      : null;
   useEffect(() => {
     if (!liveRef) return;
     const refresh = async () => {
@@ -51,7 +57,8 @@ export function TrackingLookup() {
       const requestId = latestRequest.current;
       const result = await api.trackShipment(liveRef);
       // Keep showing the last good data if a background refresh fails.
-      if (result.ok && requestId === latestRequest.current) setState({ phase: "done", reference: liveRef, result });
+      if (result.ok && requestId === latestRequest.current)
+        setState({ phase: "done", reference: liveRef, result });
     };
     const timer = setInterval(refresh, LIVE_INTERVAL_MS);
     document.addEventListener("visibilitychange", refresh);
@@ -63,27 +70,45 @@ export function TrackingLookup() {
 
   const onTrack = (ref: string) => {
     if (ref === reference) void run(ref);
-    else router.replace(`${pathname}?ref=${encodeURIComponent(ref)}`, { scroll: false });
+    else
+      router.replace(`${pathname}?ref=${encodeURIComponent(ref)}`, {
+        scroll: false,
+      });
   };
 
   return (
     <div className="space-y-8">
-      <TrackingForm key={reference ?? "empty"} defaultValue={reference ?? raw} onTrack={onTrack} loading={state.phase === "loading"} size="lg" />
+      <TrackingForm
+        key={reference ?? "empty"}
+        defaultValue={reference ?? raw}
+        onTrack={onTrack}
+        loading={state.phase === "loading"}
+        size="lg"
+      />
 
       <div aria-live="polite" aria-busy={state.phase === "loading"}>
         {raw && !reference && (
           <Notice icon={PackageX} title="Invalid tracking number">
-            “{raw}” is not a valid AEVANTA tracking number. Tracking numbers look like <span className="font-mono">AEV-7K2M-9QXA-41HD</span>.
+            “{raw}” is not a valid AEVANTA tracking number. Tracking numbers
+            look like <span className="font-mono">AEV-7K2M-9QXA-41HD</span>.
           </Notice>
         )}
         {state.phase === "loading" && <ResultSkeleton />}
-        {state.phase === "done" && <Outcome state={state} onRetry={() => run(state.reference)} />}
+        {state.phase === "done" && (
+          <Outcome state={state} onRetry={() => run(state.reference)} />
+        )}
       </div>
     </div>
   );
 }
 
-function Outcome({ state, onRetry }: { state: Extract<State, { phase: "done" }>; onRetry: () => void }) {
+function Outcome({
+  state,
+  onRetry,
+}: {
+  state: Extract<State, { phase: "done" }>;
+  onRetry: () => void;
+}) {
   const { result, reference } = state;
   if (result.ok) {
     const live = result.data.status !== "delivered";
@@ -103,9 +128,17 @@ function Outcome({ state, onRetry }: { state: Extract<State, { phase: "done" }>;
   if (result.kind === "not_found") {
     return (
       <Notice icon={PackageX} title="No shipment found">
-        We couldn&apos;t find a shipment with the number <span className="font-mono text-warm">{reference}</span>. Check the number on your receipt or
-        confirmation email. New shipments can take a short time to appear. Still stuck?{" "}
-        <Link href="/help#tracking" className="text-signal underline-offset-4 hover:underline">Get tracking help</Link>.
+        We couldn&apos;t find a shipment with the number{" "}
+        <span className="font-mono text-warm">{reference}</span>. Check the
+        number on your receipt or confirmation email. New shipments can take a
+        short time to appear. Still stuck?{" "}
+        <Link
+          href="/help#tracking"
+          className="text-signal underline-offset-4 hover:underline"
+        >
+          Get tracking help
+        </Link>
+        .
       </Notice>
     );
   }
@@ -114,7 +147,11 @@ function Outcome({ state, onRetry }: { state: Extract<State, { phase: "done" }>;
     <Notice icon={Icon} title="Tracking is temporarily unavailable">
       {describeFailure(result)}{" "}
       {result.kind !== "not_configured" && (
-        <button type="button" onClick={onRetry} className="font-semibold text-signal underline-offset-4 hover:underline">
+        <button
+          type="button"
+          onClick={onRetry}
+          className="font-semibold text-signal underline-offset-4 hover:underline"
+        >
           Try again
         </button>
       )}
@@ -122,13 +159,26 @@ function Outcome({ state, onRetry }: { state: Extract<State, { phase: "done" }>;
   );
 }
 
-function Notice({ icon: Icon, title, children }: { icon: React.ElementType; title: string; children: React.ReactNode }) {
+function Notice({
+  icon: Icon,
+  title,
+  children,
+}: {
+  icon: React.ElementType;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div role="status" className="flex gap-4 border border-line border-l-2 border-l-signal bg-ink p-6">
+    <div
+      role="status"
+      className="flex gap-4 border border-line border-l-2 border-l-signal bg-ink p-6"
+    >
       <Icon className="mt-0.5 size-5 shrink-0 text-signal" aria-hidden />
       <div>
         <p className="font-semibold text-warm">{title}</p>
-        <p className="mt-1.5 text-sm leading-relaxed text-steel-light">{children}</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-steel-light">
+          {children}
+        </p>
       </div>
     </div>
   );
@@ -136,7 +186,10 @@ function Notice({ icon: Icon, title, children }: { icon: React.ElementType; titl
 
 function ResultSkeleton() {
   return (
-    <div className="animate-pulse border border-line bg-ink p-8" aria-label="Loading shipment">
+    <div
+      className="animate-pulse border border-line bg-ink p-8"
+      aria-label="Loading shipment"
+    >
       <div className="h-3 w-28 bg-slate" />
       <div className="mt-3 h-6 w-64 bg-slate" />
       <div className="mt-8 h-5 w-80 max-w-full bg-slate" />

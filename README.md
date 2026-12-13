@@ -7,7 +7,39 @@ Norvex/                (project folder — name predates the AEVANTA rebrand)
 └── backend/            Django 6 · Django REST Framework · SQLite (dev) / PostgreSQL (prod)
 ```
 
-## Run locally
+## Run with Docker (recommended)
+
+Needs Docker Desktop (or Docker Engine + Compose v2) and `make`.
+
+```bash
+make up          # creates .env with random secrets, builds, starts everything
+make superuser   # staff login for /dashboard and /admin/
+make seed        # optional: one DEMO shipment
+```
+
+Website http://localhost:3000 · API http://localhost:8000/api/public/ · Admin http://localhost:8000/admin/
+
+| Container | What it runs |
+|---|---|
+| `web` | Next.js standalone server (`frontend/Dockerfile`) |
+| `api` | Django + gunicorn (3 workers), WhiteNoise for admin static files; applies migrations on start (`backend/Dockerfile`) |
+| `db` | PostgreSQL 18; data in the `aevanta_pgdata` volume (survives `make down`) |
+| `redis` | Shared cache for rate limits and the chat's "team online" status |
+
+Common commands: `make logs` · `make logs-api` (emails show up here until `EMAIL_HOST` is set) · `make down` · `make test` · `make backup` / `make restore FILE=…` · `make help` lists them all.
+
+Settings live in the root `.env` (template: `.env.example`). `NEXT_PUBLIC_*` values are compiled into the website, so run `make up` again (it rebuilds) after changing them.
+
+**Production:** every merge to `main` is tested and deployed to the VPS automatically by GitHub Actions. One-time server and GitHub setup, backups, restores and rollbacks are in [DEPLOYMENT.md](DEPLOYMENT.md).
+
+## Run locally without Docker
+
+```bash
+make install     # backend venv + npm packages, creates backend/.env and frontend/.env.local
+make dev         # API :8000 + website :3000 with hot reload (SQLite)
+```
+
+Or step by step:
 
 ```bash
 # 1. API (port 8000)
@@ -15,7 +47,7 @@ cd backend
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cp .env.example .env                      # DJANGO_DEBUG=true for local dev
 .venv/bin/python manage.py migrate
-.venv/bin/python manage.py createsuperuser # operations admin at /admin/
+.venv/bin/python manage.py createsuperuser # staff login for /dashboard (and /admin/)
 .venv/bin/python manage.py seed_dev_data   # optional: one DEMO shipment (DEBUG only) — prints its AEV- number
 .venv/bin/python manage.py runserver 8000
 
@@ -26,7 +58,7 @@ npm install
 npm run dev
 ```
 
-Checks: `npm run lint` · `npm run typecheck` · `npm run build` (frontend) · `.venv/bin/python manage.py test` (backend).
+Checks: `make check` (lint, typecheck, backend tests) · `npm run build` (frontend).
 
 ## Homepage photography — supplied by AEVANTA
 
@@ -76,8 +108,47 @@ Approved masters live in `design_reference/AEVANTA/` (logo PNG, brand identity k
 | POST | `/api/public/rate-requests/` | Rate enquiry (not a booking). Returns `{reference, created_at}` only. 10/hour. |
 | POST | `/api/public/contact/` | Returns `{reference, created_at}`. 5/hour. |
 | GET | `/api/public/coverage/` | Only `is_confirmed=True` locations. |
+| POST | `/api/public/chat/` | Start a website chat `{name, email, tracking_reference?, message}` → `{id, token, …}`. 5/hour. |
+| GET · POST | `/api/public/chat/{id}/?after=` · `chat/{id}/messages/` `{body}` | Header `X-Chat-Token`. Poll 60/min, messages 30/hour. |
+| GET · POST | `/api/public/chat/status/` · `chat/resume/` `{key}` | Team online? · redeem an email "continue" link (issues a new token). |
 
-Tracking numbers: `AEV-XXXX-XXXX-XXXX`, 60 random bits (Crockford base32). Spam: honeypot field (bot submissions get a fake receipt and are not stored) + per-IP throttling. Operations enter shipments, tracking events and coverage in the Django admin; shipment status is derived from the latest event.
+Tracking numbers: `AEV-XXXX-XXXX-XXXX`, 60 random bits (Crockford base32). Spam: honeypot field (bot submissions get a fake receipt and are not stored) + per-IP throttling. Operations create shipments and tracking events in the staff dashboard (`/dashboard`); coverage is managed in the Django admin. Shipment status is derived from the latest event.
+
+## Staff dashboard (`/dashboard`)
+
+Sign in at `/dashboard/login` with any **active staff** user (`is_staff`; create one with `createsuperuser`, or tick *Staff status* in `/admin/`).
+
+- **Overview** — KPIs, created/delivered chart, status/service/route breakdowns (each with a table view), recent shipments.
+- **New shipment** — paste the sender's and recipient's address exactly as the customer sent it (one line, several lines, with or without name/phone/email) and press *Fill in fields*: it is split into name, street, city, state/region, ZIP/postcode and country for review (`backend/logistics/address_parse.py`; checked against the geocoder when enabled). The sender's city/country is the origin and the recipient's is the destination.
+- **Shipments** — search (reference, names, emails, cities), filter by status/service, create, edit, delete. Creating a shipment issues the `AEV-` tracking number and a Code 128 barcode immediately.
+- **Shipment page** — barcode, details, printable 4×6 in label, and a **Move parcel** map: click where the parcel is now (or *At origin* / *At destination*), pick the new status and save — city and country fill in from the click, and the exact point is stored on the tracking update. The map stays visible while editing. Updates without a click are geocoded from the city/address as before.
+- **Messages** — live chats from the website's chat bubble (unread badge in the sidebar). Reply in the thread; tick **Also email this reply** to send it to the visitor's inbox too (it's ticked automatically when the visitor has left the site). Mark chats resolved; a visitor message reopens them. Chats that mention a tracking number link to the shipment.
+- **Enquiries** — quote requests (New → Quoted → Closed) and contact messages (open/handled).
+
+**Customer emails.** Creating a shipment emails the **recipient** (and the **sender**, if given) a branded email with the shipping label (barcode embedded), the tracking number as copyable text, and a *Track your shipment* link to `PUBLIC_SITE_URL/tracking?ref=…`. The shipment page has a **Customer email** panel to preview each email and send it again. Templates: `backend/logistics/templates/logistics/emails/`. Until `EMAIL_HOST` is set in `backend/.env`, emails are printed to the backend console instead of being sent — see `backend/.env.example` for the SMTP settings (Postmark, Resend, Amazon SES, Mailgun or your domain's SMTP all work).
+
+**Website chat.** The orange bubble (bottom-right of every public page, `frontend/src/components/site/chat-widget.tsx`) asks for name, email, an optional tracking number and a message. The visitor's browser keeps a private token (only its hash is stored), so only they can read the chat. The widget shows *online* while any admin has the dashboard open (it polls every 20 s) and *away* otherwise. No websockets: the open chat polls every 4 s. Emailed replies include a **Continue the conversation** link (signed, valid 30 days) that reopens the chat on the site; *Reply-To* is `SUPPORT_EMAIL`, so plain email replies reach the team too.
+
+### Staff API (`/api/staff/`, session cookie + CSRF, staff only)
+
+| Method | Endpoint |
+|---|---|
+| GET | `auth/csrf/` · `auth/me/` — POST `auth/login/` (10/min) · `auth/logout/` |
+| GET | `stats/?days=7..365` |
+| GET, POST | `shipments/?q=&status=&service=&page=` (`status=active` = not delivered) |
+| GET, PATCH, DELETE | `shipments/{id}/` |
+| POST · DELETE | `shipments/{id}/events/` · `shipments/{id}/events/{event_id}/` |
+| GET | `shipments/{id}/barcode.svg` |
+| GET · POST | `shipments/{id}/email/?audience=recipient\|sender` (preview HTML) · `{audience: recipient\|sender\|both}` (send again, 20/hour) |
+| POST | `parse-address/` `{text}` — split a pasted address into fields |
+| GET | `geocode/reverse/?lat=&lng=` — city/country for a point clicked on the map (40/min) |
+| GET | `chats/summary/` (unread badge; marks the team online) · `chats/?status=open\|closed\|all&q=` |
+| GET · PATCH | `chats/{id}/` (opening marks it read) · `{status: open\|closed}` |
+| POST | `chats/{id}/messages/` `{body, send_email}` — reply; `send_email` also emails it (20/hour) |
+| GET · PATCH | `rate-requests/?state=` · `rate-requests/{id}/` (`state`) |
+| GET · PATCH | `contact-messages/?handled=` · `contact-messages/{id}/` (`handled`) |
+
+In production the website and API share one domain (`aevanta.com` and `aevanta.com/api/…`, routed by Caddy) over HTTPS, so the dashboard login cookie works without cross-site setup. See [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Live tracking map
 

@@ -1,7 +1,7 @@
 import { Building2, Globe2, Radar, ShieldCheck } from "lucide-react";
 import { SectionHeading } from "@/components/site/section-heading";
 import { ArrowLink } from "@/components/site/arrow-link";
-import { RouteMap } from "@/components/site/route-map";
+import { ImageSlot } from "@/components/site/image-slot";
 import { Reveal } from "@/components/site/reveal";
 
 const values = [
@@ -11,7 +11,7 @@ const values = [
   { icon: Building2, title: "For individuals and businesses", text: "Flexible services for personal and commercial shipping needs." },
 ];
 
-/** "Why AEVANTA" and the network graphic in one section. */
+/** "Why AEVANTA" — value props beside a photograph of ocean freight. */
 export function NetworkSection() {
   return (
     <section aria-labelledby="why-heading" className="relative overflow-hidden bg-obsidian py-24 md:py-32">
@@ -32,8 +32,12 @@ export function NetworkSection() {
           </ul>
           <ArrowLink href="/network" className="mt-12">Explore our network</ArrowLink>
         </div>
-        <Reveal y={24}>
-          <RouteMap />
+        <Reveal y={24} className="relative">
+          <div className="relative aspect-[4/3] overflow-hidden clip-brand-bottom">
+            <ImageSlot slot="homeWhy" sizes="(min-width: 1024px) 55vw, 100vw" className="object-center" />
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-obsidian/45 via-transparent to-transparent" />
+          </div>
+          <span aria-hidden className="absolute -top-3 left-8 h-6 w-24 -skew-x-[26deg] bg-signal" />
         </Reveal>
       </div>
     </section>

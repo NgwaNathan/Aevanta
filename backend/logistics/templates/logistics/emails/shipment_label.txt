@@ -1,0 +1,37 @@
+{% autoescape off %}AEVANTA LOGISTICS — {{ eyebrow|upper }}
+
+Hello {{ greeting_name }},
+
+{{ intro }}
+
+YOUR TRACKING NUMBER
+{{ reference }}
+
+Track your shipment:
+{{ tracking_url }}
+
+SHIPPING LABEL
+--------------------------------------------
+Service:   {{ service_short }}
+Ship date: {{ ship_date }}
+Package:   {{ package }}{% if parcel_size %} · {{ parcel_size }}{% endif %}
+
+FROM
+{{ sender_name }}
+{% for line in sender_lines %}{{ line }}
+{% endfor %}{{ origin }}
+
+SHIP TO
+{{ recipient_name }}
+{% for line in recipient_lines %}{{ line }}
+{% endfor %}{{ destination }}
+--------------------------------------------
+
+Current status: {{ status_label }}
+The tracking page updates every time your shipment moves.
+
+Questions? Reply to this email or contact {{ support_email }} and quote your tracking number.
+
+AEVANTA Logistics — Moving the world. Delivering beyond.
+{{ site_url }}
+{% endautoescape %}

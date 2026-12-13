@@ -22,9 +22,58 @@ const dateOnly = new Intl.DateTimeFormat("en-GB", {
 
 function placeLabel(p: Place | null) {
   if (!p) return null;
-  return [p.city, p.country ? countryName(p.country) : null]
+  return [p.city, p.region, p.country ? countryName(p.country) : null]
     .filter(Boolean)
     .join(", ");
+}
+
+const kg = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
+const lb = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
+
+function ShipmentDetails({ shipment }: { shipment: PublicShipment }) {
+  const pkg = shipment.package;
+  const rows = [
+    { label: "From", value: placeLabel(shipment.origin) },
+    { label: "To", value: placeLabel(shipment.destination) },
+    {
+      label: "Ship date",
+      value: dateOnly.format(new Date(shipment.created_at)),
+    },
+    { label: "Service", value: shipment.service },
+    { label: "Pieces", value: pkg ? String(pkg.pieces) : null },
+    {
+      label: "Total weight",
+      value: pkg?.weight_kg
+        ? `${kg.format(pkg.weight_kg)} kg (${lb.format(pkg.weight_kg * 2.20462)} lb)`
+        : null,
+    },
+    { label: "Packaging", value: pkg?.packaging || null },
+  ].filter((r) => r.value);
+
+  return (
+    <section aria-labelledby="details-heading">
+      <h3 id="details-heading" className="eyebrow text-steel">
+        Shipment details
+      </h3>
+      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 border border-line bg-graphite/60 p-5 sm:p-6">
+        {rows.map((r) => (
+          <div
+            key={r.label}
+            className={cn(
+              "min-w-0",
+              (r.label === "From" || r.label === "To") &&
+                "col-span-2 sm:col-span-1",
+            )}
+          >
+            <dt className="text-xs text-steel">{r.label}</dt>
+            <dd className="mt-1 text-sm font-medium break-words text-mist">
+              {r.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
 }
 
 function Progress({ shipment }: { shipment: PublicShipment }) {
@@ -124,67 +173,70 @@ export function TrackingResult({ shipment }: { shipment: PublicShipment }) {
             <ShipmentMap shipment={shipment} />
           </div>
         </div>
-        <section aria-label="Tracking history" className="lg:order-1">
-          <h3 className="eyebrow text-steel">Tracking history</h3>
-          {shipment.events.length === 0 ? (
-            <p className="mt-5 text-sm text-steel-light">
-              No movement has been recorded yet. Updates appear here as soon as
-              our team scans your shipment.
-            </p>
-          ) : (
-            <ol className="relative mt-6 space-y-0">
-              {shipment.events.map((ev, i) => (
-                <li
-                  key={`${ev.occurred_at}-${i}`}
-                  className="relative grid grid-cols-[1.25rem_1fr] gap-4 pb-8 last:pb-0"
-                >
-                  <span aria-hidden className="relative flex justify-center">
-                    <span
-                      className={cn(
-                        "relative z-10 mt-1 size-3 rotate-45",
-                        i === 0
-                          ? "bg-signal"
-                          : "border border-line-bright bg-ink",
-                      )}
-                    />
-                    {i < shipment.events.length - 1 && (
-                      <span className="absolute top-5 bottom-[-0.25rem] w-px bg-line-strong" />
-                    )}
-                  </span>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                      <p
+        <div className="space-y-10 lg:order-1">
+          <ShipmentDetails shipment={shipment} />
+          <section aria-label="Tracking history">
+            <h3 className="eyebrow text-steel">Tracking history</h3>
+            {shipment.events.length === 0 ? (
+              <p className="mt-5 text-sm text-steel-light">
+                No movement has been recorded yet. Updates appear here as soon
+                as our team scans your shipment.
+              </p>
+            ) : (
+              <ol className="relative mt-6 space-y-0">
+                {shipment.events.map((ev, i) => (
+                  <li
+                    key={`${ev.occurred_at}-${i}`}
+                    className="relative grid grid-cols-[1.25rem_1fr] gap-4 pb-8 last:pb-0"
+                  >
+                    <span aria-hidden className="relative flex justify-center">
+                      <span
                         className={cn(
-                          "font-semibold",
-                          i === 0 ? "text-warm" : "text-mist",
+                          "relative z-10 mt-1 size-3 rotate-45",
+                          i === 0
+                            ? "bg-signal"
+                            : "border border-line-bright bg-ink",
                         )}
-                      >
-                        {statusGuide[ev.status].label}
-                      </p>
-                      <time
-                        dateTime={ev.occurred_at}
-                        className="font-mono text-xs text-steel-light"
-                      >
-                        {dateTime.format(new Date(ev.occurred_at))}
-                      </time>
+                      />
+                      {i < shipment.events.length - 1 && (
+                        <span className="absolute top-5 bottom-[-0.25rem] w-px bg-line-strong" />
+                      )}
+                    </span>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <p
+                          className={cn(
+                            "font-semibold",
+                            i === 0 ? "text-warm" : "text-mist",
+                          )}
+                        >
+                          {statusGuide[ev.status].label}
+                        </p>
+                        <time
+                          dateTime={ev.occurred_at}
+                          className="font-mono text-xs text-steel-light"
+                        >
+                          {dateTime.format(new Date(ev.occurred_at))}
+                        </time>
+                      </div>
+                      {ev.description && (
+                        <p className="mt-1 text-sm text-steel-light">
+                          {ev.description}
+                        </p>
+                      )}
+                      {ev.location && (
+                        <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-steel-light">
+                          <MapPin className="size-3.5" aria-hidden />
+                          {placeLabel(ev.location)}
+                        </p>
+                      )}
                     </div>
-                    {ev.description && (
-                      <p className="mt-1 text-sm text-steel-light">
-                        {ev.description}
-                      </p>
-                    )}
-                    {ev.location && (
-                      <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-steel-light">
-                        <MapPin className="size-3.5" aria-hidden />
-                        {placeLabel(ev.location)}
-                      </p>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
       </div>
     </article>
   );

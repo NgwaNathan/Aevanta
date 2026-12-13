@@ -10,6 +10,7 @@ from rest_framework import serializers
 
 from .countries import COUNTRY_CODES
 from .geocoding import distance_km
+from .references import normalize_tracking_reference
 from .models import ContactMessage, CoverageRegion, ParcelSize, RateRequest, Shipment, TrackingEvent
 
 PHONE_RE = re.compile(r"^[+()\d\s-]{6,24}$")
@@ -60,27 +61,41 @@ class PublicTrackingEventSerializer(serializers.ModelSerializer):
 
 
 class PublicShipmentSerializer(serializers.ModelSerializer):
-    """Only route-level data. No recipient details, notes or internal ids."""
+    """
+    Route-level data plus the package facts carriers normally publish (pieces,
+    weight, packaging). No names, street addresses, postcodes, contact details,
+    contents, notes or internal ids.
+    """
 
     status = serializers.SerializerMethodField()
     service = serializers.CharField(source="get_service_display")
     origin = serializers.SerializerMethodField()
     destination = serializers.SerializerMethodField()
+    package = serializers.SerializerMethodField()
     events = PublicTrackingEventSerializer(many=True)
 
     class Meta:
         model = Shipment
-        fields = ["reference", "status", "service", "origin", "destination", "created_at", "updated_at", "events"]
+        fields = ["reference", "status", "service", "origin", "destination", "package", "created_at", "updated_at", "events"]
 
     def get_status(self, obj):
         events = list(obj.events.all())  # prefetched, newest first
         return events[0].status if events else "created"
 
     def get_origin(self, obj):
-        return _place(obj.origin_city, obj.origin_country, obj.origin_lat, obj.origin_lng, approximate=True)
+        place = _place(obj.origin_city, obj.origin_country, obj.origin_lat, obj.origin_lng, approximate=True)
+        return {**place, "region": obj.origin_region}
 
     def get_destination(self, obj):
-        return _place(obj.destination_city, obj.destination_country, obj.destination_lat, obj.destination_lng, approximate=True)
+        place = _place(obj.destination_city, obj.destination_country, obj.destination_lat, obj.destination_lng, approximate=True)
+        return {**place, "region": obj.destination_region}
+
+    def get_package(self, obj):
+        return {
+            "pieces": obj.pieces,
+            "weight_kg": float(obj.weight_kg) if obj.weight_kg is not None else None,
+            "packaging": obj.get_parcel_size_display() if obj.parcel_size else "",
+        }
 
 
 # --- Enquiries (write-only) ----------------------------------------------------------
@@ -180,3 +195,47 @@ class CoverageSerializer(serializers.ModelSerializer):
     class Meta:
         model = CoverageRegion
         fields = ["country_code", "city", "services", "notes"]
+
+
+# --- Website chat ---------------------------------------------------------------------
+
+
+def chat_author_name(message) -> str:
+    if message.author == "visitor":
+        return message.conversation.name
+    if message.staff and message.staff.first_name:
+        return message.staff.first_name
+    return "AEVANTA team"
+
+
+class PublicChatMessageSerializer(serializers.Serializer):
+    """What the visitor sees: no staff usernames or emails, only a first name."""
+
+    id = serializers.IntegerField()
+    author = serializers.CharField()
+    name = serializers.SerializerMethodField()
+    body = serializers.CharField()
+    created_at = serializers.DateTimeField()
+
+    def get_name(self, obj) -> str:
+        return chat_author_name(obj)
+
+
+class ChatStartSerializer(HoneypotMixin, serializers.Serializer):
+    name = serializers.CharField(min_length=2, max_length=120, trim_whitespace=True)
+    email = serializers.EmailField(max_length=254)
+    tracking_reference = serializers.CharField(required=False, allow_blank=True, max_length=40)
+    message = serializers.CharField(min_length=2, max_length=4000, trim_whitespace=True)
+    page = serializers.CharField(required=False, allow_blank=True, max_length=300)
+
+    def validate_tracking_reference(self, value: str) -> str:
+        if not value.strip():
+            return ""
+        normalized = normalize_tracking_reference(value)
+        if normalized is None:
+            raise serializers.ValidationError("That doesn't look like an AEVANTA tracking number (AEV-…).")
+        return normalized
+
+
+class ChatMessageInputSerializer(serializers.Serializer):
+    body = serializers.CharField(min_length=1, max_length=4000, trim_whitespace=True)

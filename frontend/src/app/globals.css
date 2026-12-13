@@ -36,6 +36,14 @@
   --color-error: #ef4444;
   --color-info: #3b82f6;
 
+  /* Charts (dashboard). Validated with the dataviz palette checker against the
+     graphite card surface (#1a1a1d): lightness band, chroma, CVD ΔE 28.4, contrast ≥ 3:1.
+     Brand orange #ff6a00 sits just above the dark lightness band, so series 1 uses signal-hover. */
+  --color-chart-1: #e85f00;
+  --color-chart-2: #338ced;
+  --color-chart-grid: #27272a;
+  --color-chart-axis: #48484f;
+
   /* Typography */
   --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -280,6 +288,15 @@ ul .aev-mark {
 .aev-parcel svg {
   display: block;
 }
+/* Dashboard: proposed next position, and a crosshair while picking. */
+.aev-parcel--draft {
+  opacity: 0.85;
+  animation: none;
+  filter: drop-shadow(0 0 0 #ff6a00) drop-shadow(0 6px 5px rgb(11 11 12 / 0.35));
+}
+.aev-map--pickable.leaflet-container {
+  cursor: crosshair;
+}
 @keyframes aev-float {
   50% {
     transform: translateY(-3px);
@@ -305,4 +322,16 @@ ul .aev-mark {
   font: 600 10px/1 var(--font-mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+/* Website chat panel entrance */
+@keyframes aev-chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

@@ -9,7 +9,13 @@ const toneClasses: Record<StatusTone, string> = {
   attention: "border-warning/50 bg-warning/10 text-warning",
 };
 
-export function StatusBadge({ status, className }: { status: ShipmentStatus; className?: string }) {
+export function StatusBadge({
+  status,
+  className,
+}: {
+  status: ShipmentStatus;
+  className?: string;
+}) {
   const s = statusGuide[status];
   return (
     <span
